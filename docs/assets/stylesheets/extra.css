@@ -1,0 +1,9 @@
+/* Slightly larger Mermaid diagrams on wide screens */
+.mermaid {
+  margin: 1.5rem 0;
+}
+
+/* Make admonition titles stand out */
+.md-typeset .admonition-title {
+  font-weight: 600;
+}

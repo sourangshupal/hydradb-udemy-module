@@ -1,0 +1,87 @@
+site_name: HydraDB Udemy Module
+site_description: >
+  Companion documentation for "Beyond Traditional RAG: Building Context-Aware AI with HydraDB"
+site_author: HydraDB Udemy Module
+site_url: https://sourangshupal.github.io/hydradb-udemy-module/
+repo_url: https://github.com/sourangshupal/hydradb-udemy-module
+edit_uri: edit/main/docs/
+
+theme:
+  name: material
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.expand
+    - navigation.top
+    - search.suggest
+    - search.highlight
+    - content.tabs.link
+    - content.code.copy
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+
+markdown_extensions:
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - tables
+  - attr_list
+  - md_in_html
+  - toc:
+      permalink: true
+
+extra_css:
+  - assets/stylesheets/extra.css
+
+nav:
+  - Home: index.md
+  - Getting Started: getting-started.md
+  - Concepts:
+      - concepts/index.md
+      - The 5 Primitives: concepts/five-primitives.md
+      - Knowledge vs Memories: concepts/knowledge-vs-memory.md
+      - Databases & Collections: concepts/databases-and-collections.md
+      - Query Pipeline: concepts/query-pipeline.md
+      - Context Graphs: concepts/context-graphs.md
+  - Notebooks:
+      - notebooks/index.md
+      - 00 — Neo4j Bridge: notebooks/00-bridge.md
+      - 01 — Introduction: notebooks/01-introduction.md
+      - 02 — Core Concepts: notebooks/02-core-concepts.md
+      - 03 — First RAG Pipeline: notebooks/03-first-rag-pipeline.md
+      - 04 — Context Graphs: notebooks/04-context-graphs.md
+      - 05 — Personalized Memories: notebooks/05-personalized-memories.md
+      - 06 — Multi-Collection: notebooks/06-multi-collection.md
+      - 07 — LangChain & LangGraph: notebooks/07-langchain-langgraph.md
+      - 08 — Capstone: notebooks/08-capstone.md
+  - Reference:
+      - reference/index.md
+      - hydradb_helpers.py: reference/hydradb-helpers.md
+      - hydradb_retriever.py: reference/hydradb-retriever.md
+      - support_agent package: reference/support-agent.md
+  - Workflows:
+      - workflows/index.md
+      - End-to-End Ingestion: workflows/ingestion.md
+      - End-to-End Query: workflows/query.md
+      - Memory Personalization: workflows/memory-personalization.md
+      - Multi-Customer Security: workflows/multi-customer-security.md
+      - Production Checklist: workflows/production-checklist.md

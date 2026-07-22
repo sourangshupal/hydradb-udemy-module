@@ -1,0 +1,36 @@
+# Environment
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# UV / virtualenv
+.venv/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Python packaging / IDE
+build/
+dist/
+*.egg
+*.whl
+.idea/
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Data outputs
+*.log
+
+# MkDocs
+site/
