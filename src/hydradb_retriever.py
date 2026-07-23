@@ -52,7 +52,7 @@ class HydraDBRetriever(BaseRetriever):
         docs: list[Document] = []
         for chunk in chunks:
             chunk_uuid = getattr(chunk, "chunk_uuid", "")
-            group_ids = getattr(chunk_id_to_group_ids, chunk_uuid, [])
+            group_ids = chunk_id_to_group_ids.get(chunk_uuid, [])
             relevant = [
                 rel for rel in chunk_relations if getattr(rel, "group_id", None) in group_ids
             ]

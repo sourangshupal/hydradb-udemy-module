@@ -6,12 +6,14 @@ These tests mock the HydraDB client so they run without a live account.
 from unittest.mock import MagicMock
 
 import pytest
+from hydra_db import HydraDB
 
 from src.hydradb_helpers import (
     build_context_string,
     create_and_wait_for_database,
     ingest_and_wait,
 )
+from src.hydradb_retriever import HydraDBRetriever
 
 
 def _make_infra(ready: bool = True):
@@ -92,7 +94,7 @@ def test_ingest_and_wait_error():
 
     status_result = MagicMock()
     status_result.data.statuses = [
-        MagicMock(id="doc-1", indexing_status="errored")
+        MagicMock(id="doc-1", indexing_status="failed")
     ]
     client.context.status.return_value = status_result
 
@@ -158,3 +160,28 @@ def test_build_context_string_with_graph():
     assert "DEPENDS_ON" in text
     assert "Service B" in text
     assert "=== ENTITY PATHS ===" in text
+
+
+def test_hydradb_retriever_populates_graph_relations():
+    client = MagicMock(spec=HydraDB)
+
+    chunk = MagicMock(
+        chunk_uuid="c1",
+        source_title="doc.md",
+        chunk_content="Service A depends on Service B.",
+        relevancy_score=1.0,
+    )
+    matching_rel = MagicMock(group_id="g1")
+    other_rel = MagicMock(group_id="g2")
+    graph_context = MagicMock(
+        chunk_id_to_group_ids={"c1": ["g1"]},
+        chunk_relations=[matching_rel, other_rel],
+    )
+    data = MagicMock(chunks=[chunk], graph_context=graph_context)
+    client.query.return_value = MagicMock(data=data)
+
+    retriever = HydraDBRetriever(client=client, database="demo_db")
+    docs = retriever._get_relevant_documents("what depends on B?")
+
+    assert len(docs) == 1
+    assert docs[0].metadata["graph_relations"] == [matching_rel]

@@ -132,8 +132,8 @@ def ingest_and_wait(
         }
         if all(status == "completed" for status in done.values()):
             return ids
-        if any(status == "errored" for status in done.values()):
-            failed = [i for i, s in done.items() if s == "errored"]
+        if any(status == "failed" for status in done.values()):
+            failed = [i for i, s in done.items() if s == "failed"]
             raise RuntimeError(f"Indexing failed for ids: {failed}")
 
         time.sleep(poll_interval)

@@ -14,6 +14,8 @@ Companion code for the Udemy module **"Beyond Traditional RAG: Building Context-
    uv run jupyter lab
    ```
 
+   Prefer plain `pip`? Use the pinned export instead: `pip install -r requirements.txt`.
+
 ## Documentation
 
 Serve the visual companion docs locally:
