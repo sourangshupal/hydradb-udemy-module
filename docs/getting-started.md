@@ -19,6 +19,22 @@ cp .env.example .env
 # Edit .env and add your keys
 ```
 
+## Check your HydraDB connection
+
+```bash
+uv run python check_db_connection.py
+```
+
+This prints the active databases in your account and confirms the demo databases are ready.
+
+## Run the tests
+
+```bash
+uv run pytest tests/ -q
+```
+
+The tests mock HydraDB and OpenAI, so they do not require live credentials.
+
 ## Start Jupyter
 
 ```bash
@@ -45,8 +61,14 @@ The built site is written to `site/` (ignored by git).
 flowchart LR
     A[Clone repo] --> B[uv sync]
     B --> C[Copy .env]
-    C --> D{What do you want?}
-    D -->|Run notebooks| E[uv run jupyter lab]
-    D -->|Read docs| F[uv run mkdocs serve]
-    D -->|Ship docs| G[uv run mkdocs build]
+    C --> D[uv run python check_db_connection.py]
+    D --> E{What do you want?}
+    E -->|Run notebooks| F[uv run jupyter lab]
+    E -->|Read docs| G[uv run mkdocs serve]
+    E -->|Ship docs| H[uv run mkdocs build]
+    E -->|Run tests| I[uv run pytest tests/ -q]
 ```
+
+## Teaching the module
+
+If you are teaching this material, see the [Instructor Notes](instructor-notes.md) for lecture-ready guides that map to every notebook.

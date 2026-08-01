@@ -55,7 +55,13 @@ flowchart TB
 | `07` | Integrating with LangChain & LangGraph | Hands-on | Sections 13-17 |
 | `08` | Capstone: Customer Support Agent | Project | Entire course |
 
+## Instructor notes
+
+If you are teaching this material, see the [Instructor Notes](instructor-notes.md) section for lecture-ready guides that accompany every notebook.
+
 ## Next steps
 
-- [Getting Started](getting-started.md) — install dependencies and run the docs locally.
+- [Getting Started](getting-started.md) — install dependencies, check your HydraDB connection, and run the docs locally.
+- [Troubleshooting](troubleshooting.md) — fixes for the most common notebook errors.
 - [Concepts](concepts/index.md) — learn the five primitives before opening a notebook.
+- [Instructor Notes](instructor-notes.md) — lecture guides, Mermaid diagrams, and discussion prompts for live teaching.

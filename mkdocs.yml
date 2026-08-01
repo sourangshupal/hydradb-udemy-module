@@ -55,6 +55,7 @@ extra_css:
 nav:
   - Home: index.md
   - Getting Started: getting-started.md
+  - Troubleshooting: troubleshooting.md
   - Concepts:
       - concepts/index.md
       - The 5 Primitives: concepts/five-primitives.md
@@ -73,11 +74,23 @@ nav:
       - 06 — Multi-Collection: notebooks/06-multi-collection.md
       - 07 — LangChain & LangGraph: notebooks/07-langchain-langgraph.md
       - 08 — Capstone: notebooks/08-capstone.md
+  - Instructor Notes:
+      - instructor-notes.md
+      - 00 — Neo4j Bridge: 'https://github.com/sourangshupal/hydradb-udemy-module/blob/main/instructor-notes/00_bridge_neo4j_to_hydradb.md'
+      - 01 — Introduction: 'https://github.com/sourangshupal/hydradb-udemy-module/blob/main/instructor-notes/01_introduction_to_hydradb.md'
+      - 02 — Core Concepts: 'https://github.com/sourangshupal/hydradb-udemy-module/blob/main/instructor-notes/02_core_concepts_five_primitives.md'
+      - 03 — First RAG Pipeline: 'https://github.com/sourangshupal/hydradb-udemy-module/blob/main/instructor-notes/03_first_rag_pipeline.md'
+      - 04 — Context Graphs: 'https://github.com/sourangshupal/hydradb-udemy-module/blob/main/instructor-notes/04_context_graphs.md'
+      - 05 — Personalized Memories: 'https://github.com/sourangshupal/hydradb-udemy-module/blob/main/instructor-notes/05_personalized_rag_memories.md'
+      - 06 — Multi-Collection: 'https://github.com/sourangshupal/hydradb-udemy-module/blob/main/instructor-notes/06_multi_collection_metadata_filtering.md'
+      - 07 — LangChain & LangGraph: 'https://github.com/sourangshupal/hydradb-udemy-module/blob/main/instructor-notes/07_langchain_langgraph_integration.md'
+      - 08 — Capstone: 'https://github.com/sourangshupal/hydradb-udemy-module/blob/main/instructor-notes/08_capstone_customer_support_agent.md'
   - Reference:
       - reference/index.md
       - hydradb_helpers.py: reference/hydradb-helpers.md
       - hydradb_retriever.py: reference/hydradb-retriever.md
       - support_agent package: reference/support-agent.md
+      - check_db_connection.py: reference/check-db-connection.md
   - Workflows:
       - workflows/index.md
       - End-to-End Ingestion: workflows/ingestion.md

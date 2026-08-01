@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from hydra_db import HydraDB
+from hydra_db.core.api_error import ApiError
 from hydra_db.errors import ConflictError
 
 
@@ -36,6 +37,12 @@ def _get_value(obj: Any, key: str, default: Any = None) -> Any:
     if isinstance(obj, dict):
         return obj.get(key, default)
     return getattr(obj, key, default)
+
+
+def _get_list(obj: Any, key: str) -> list[Any]:
+    """Read ``key`` from a dict/object and return a list, or ``[]``."""
+    value = _get_value(obj, key)
+    return value if isinstance(value, list) else []
 
 
 def create_and_wait_for_database(
@@ -95,7 +102,7 @@ def ingest_and_wait(
     payload: dict[str, Any],
     collection: str | None = None,
     poll_interval: float = 2.0,
-    max_retries: int = 120,
+    max_retries: int = 300,
 ) -> list[str]:
     """Call `client.context.ingest` and poll until every item is indexed.
 
@@ -106,19 +113,33 @@ def ingest_and_wait(
         >>> payload = {"documents": [...], "document_metadata": json.dumps([...])}
         >>> ids = ingest_and_wait(client, "db", "knowledge", payload)
     """
-    result = client.context.ingest(
-        type=type_,
-        database=database,
-        collection=collection,
-        **payload,
-    )
+    # Retry the initial ingest when the database was just created and the
+    # vector store is still provisioning (404 / NOT_FOUND).
+    ingest_deadline = time.time() + 30
+    while True:
+        try:
+            result = client.context.ingest(
+                type=type_,
+                database=database,
+                collection=collection,
+                **payload,
+            )
+            break
+        except ApiError as exc:
+            if getattr(exc, "status_code", None) == 404 and time.time() < ingest_deadline:
+                time.sleep(poll_interval)
+                continue
+            raise
+
     ids = _extract_ids_from_ingest(result)
     if not ids:
         return []
 
     deadline = time.time() + (max_retries * poll_interval)
     while time.time() < deadline:
-        status_result = client.context.status(database=database, ids=ids)
+        status_result = client.context.status(
+            database=database, ids=ids, collection=collection
+        )
         status_data = _get_value(_to_dict(status_result), "data", {})
         statuses = _get_value(status_data, "statuses") or []
         if not statuses:
@@ -132,8 +153,8 @@ def ingest_and_wait(
         }
         if all(status == "completed" for status in done.values()):
             return ids
-        if any(status == "failed" for status in done.values()):
-            failed = [i for i, s in done.items() if s == "failed"]
+        if any(status in ("failed", "errored") for status in done.values()):
+            failed = [i for i, s in done.items() if s in ("failed", "errored")]
             raise RuntimeError(f"Indexing failed for ids: {failed}")
 
         time.sleep(poll_interval)
@@ -250,7 +271,7 @@ def ingest_directory(
     metadata_fn: Callable[[Path], dict[str, Any]] | None = None,
     glob: str = "*",
     poll_interval: float = 2.0,
-    max_retries: int = 120,
+    max_retries: int = 300,
 ) -> list[str]:
     """Bulk-upload every file in `path` matching `glob`.
 
@@ -303,3 +324,146 @@ def ingest_directory(
             file_obj.close()
 
     return ids
+
+
+def list_collection_sources(
+    client: HydraDB,
+    database: str,
+    collection: str,
+    type_: str,
+    page_size: int = 100,
+) -> list[str]:
+    """Return every source ID in `collection` for the given bucket type.
+
+    Paginates through `client.context.list` using `pagination.has_next`.
+    Knowledge sources live under `sources` with an `id`; memories live under
+    `user_memories` with a `memory_id`. The SDK may wrap these in `inner`.
+    """
+    ids: list[str] = []
+    page = 1
+    while True:
+        result = client.context.list(
+            database=database,
+            collection=collection,
+            type=type_,
+            page=page,
+            page_size=page_size,
+        )
+        data = _to_dict(result)
+        payload = _get_value(data, "data", {})
+        inner = _get_value(payload, "inner") or {}
+
+        # Knowledge uses `sources`; memories use `user_memories`.
+        sources = (
+            _get_list(payload, "sources")
+            or _get_list(inner, "sources")
+            or _get_list(payload, "user_memories")
+            or _get_list(inner, "user_memories")
+        )
+        for source in sources:
+            source_id = _get_value(source, "id") or _get_value(source, "memory_id")
+            if source_id:
+                ids.append(source_id)
+
+        pagination = (
+            _get_value(payload, "pagination")
+            or _get_value(inner, "pagination")
+            or {}
+        )
+        if not _get_value(pagination, "has_next"):
+            break
+        page += 1
+    return ids
+
+
+def delete_collection_sources(
+    client: HydraDB,
+    database: str,
+    collection: str,
+    ids: list[str],
+    type_: str,
+    batch_size: int = 100,
+) -> None:
+    """Delete source IDs from a collection in fixed-size batches."""
+    for i in range(0, len(ids), batch_size):
+        batch = ids[i : i + batch_size]
+        client.context.delete(
+            database=database,
+            collection=collection,
+            ids=batch,
+            type=type_,
+        )
+
+
+def cleanup_collections(
+    client: HydraDB,
+    database: str,
+    collections: list[str] | None = None,
+    types: tuple[str, ...] = ("knowledge", "memory"),
+    page_size: int = 100,
+    delete_batch_size: int = 100,
+    dry_run: bool = False,
+    max_iterations: int = 5,
+    poll_interval: float = 2.0,
+) -> dict[str, dict[str, int]]:
+    """Empty all sources from selected collections (or every collection).
+
+    Returns a nested dict mapping collection -> type -> number of sources
+    removed (or that would be removed when `dry_run=True`).
+
+    When `collections` is omitted, the collections list is re-fetched and
+    cleaned repeatedly until no collections remain. This handles HydraDB's
+    eventually-consistent collections listing.
+    """
+    summary: dict[str, dict[str, int]] = {}
+    targets = collections
+
+    for iteration in range(max_iterations):
+        if targets is None:
+            collections_response = client.databases.collections(database=database)
+            targets = _get_value(
+                _get_value(_to_dict(collections_response), "data", {}),
+                "collections",
+            ) or []
+            targets = [c for c in targets if c]
+
+        if not targets:
+            break
+
+        found_this_iteration = False
+        for collection in targets:
+            if collection not in summary:
+                summary[collection] = {}
+            for type_ in types:
+                ids = list_collection_sources(
+                    client,
+                    database,
+                    collection,
+                    type_,
+                    page_size=page_size,
+                )
+                if ids:
+                    found_this_iteration = True
+                    if not dry_run:
+                        delete_collection_sources(
+                            client,
+                            database,
+                            collection,
+                            ids,
+                            type_,
+                            batch_size=delete_batch_size,
+                        )
+                summary[collection][type_] = (
+                    summary[collection].get(type_, 0) + len(ids)
+                )
+
+        # Only re-list collections when auto-discovering and we actually found
+        # sources that may have been masking additional collections.
+        if collections is not None or dry_run or not found_this_iteration:
+            break
+
+        targets = None
+        if iteration < max_iterations - 1:
+            time.sleep(poll_interval)
+
+    return summary
